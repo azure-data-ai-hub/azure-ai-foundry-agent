@@ -1,12 +1,25 @@
+import os
+import json
 import azure.functions as func
 import logging
 from azure.ai.projects import AIProjectClient
-import os
-import json
 from azure.identity import DefaultAzureCredential
+from azure_functions_openapi.decorator import openapi
+from azure_functions_openapi.openapi import get_openapi_json, get_openapi_yaml
+from azure_functions_openapi.swagger_ui import render_swagger_ui
 
 app = func.FunctionApp(http_auth_level=func.AuthLevel.ANONYMOUS)
 
+# Enable OpenAPI/Swagger
+@openapi(
+    summary="Greet user",
+    route="/agent_httptrigger",
+    request_model={"message": "string","agentid": "string","threadid": "string"},
+    response_model={"message": "string"},
+    tags=["agent"]
+)
+
+@app.function_name(name="agent_httptrigger")
 @app.route(route="agent_httptrigger")
 def agent_httptrigger(req: func.HttpRequest) -> func.HttpResponse:
     logging.info('Python HTTP trigger function processed a request.')
@@ -101,3 +114,8 @@ def agent_httptrigger(req: func.HttpRequest) -> func.HttpResponse:
             "Internal Server Error: " + str(e),
             status_code=500
         )
+    
+@app.function_name(name="swagger_ui")
+@app.route(route="api/docs", auth_level=func.AuthLevel.ANONYMOUS, methods=["GET"])
+def swagger_ui(req: func.HttpRequest) -> func.HttpResponse:
+    return render_swagger_ui()
